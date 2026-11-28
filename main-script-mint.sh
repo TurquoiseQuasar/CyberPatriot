@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# BEFORE RUNNING: open a second terminal, run `sudo -i`, and leave it open. Don't close it until the script is done AND `sudo -k; sudo ls` works in a new terminal.
+# Open a second terminal, run `sudo -i`, and leave it open. Don't close it until the script is done AND `sudo -k; sudo ls` works in a new terminal.
 # Everything shown on screen is logged to ~/hardening-<date>.log (typed passwords are not shown, so they are not logged, so enter them elsewhere).
 
 if [[ -z "$HARDEN_LOGGED" ]] && command -v script > /dev/null; then
@@ -23,7 +23,7 @@ echo "Beginning script for initial hardening of the Linux Mint desktop."
 
 ME=${SUDO_USER:-$(whoami)}   # never delete or demote the account running this script
 if [[ "$ME" == "root" ]]; then
-    read -rp "You are running as root. Enter YOUR login username (it will be protected): " ME
+    read -rp "You are running as root. Enter your login to prevent deletion or demotion: " ME
 fi
 
 read -rp "Please enter all users, including admins (NO commas, use spaces): " -a users
@@ -35,7 +35,7 @@ echo "[*] Authorized users:  ${users[*]:-none}"
 echo "[*] Authorized admins: ${admins[*]:-none}"
 echo "[*] Your account (never deleted or demoted): $ME"
 if [[ ${#admins[@]} -eq 0 ]]; then
-    echo "[!] No admins entered: the admin-group cleanup step will be skipped."
+    echo "[!] No admins entered. The admin-group cleanup step will be skipped."
 fi
 if ! in_list "$ME" "${admins[@]}"; then
     echo "[!] $ME is not in the admin list. Double-check the README (you will be kept in sudo anyway)."
@@ -66,28 +66,31 @@ echo "Securing kernel settings..."
 KERNEL_CONF=/etc/sysctl.d/99-team.conf
 
 KERNEL_SETTINGS=(
-    "net.ipv4.tcp_syncookies = 1"
-    "net.ipv4.tcp_rfc1337 = 1"
-    "net.ipv4.ip_forward = 0"
-    "net.ipv4.conf.all.rp_filter = 1"
-    "net.ipv4.conf.default.rp_filter = 1"
-    "net.ipv4.conf.all.accept_redirects = 0"
-    "net.ipv4.conf.default.accept_redirects = 0"
-    "net.ipv4.conf.all.secure_redirects = 0"
-    "net.ipv4.conf.default.secure_redirects = 0"
-    "net.ipv4.conf.all.send_redirects = 0"
-    "net.ipv4.conf.default.send_redirects = 0"
-    "net.ipv4.conf.all.accept_source_route = 0"
-    "net.ipv4.conf.default.accept_source_route = 0"
-    "net.ipv4.icmp_echo_ignore_broadcasts = 1"
-    "net.ipv4.conf.all.log_martians = 1"
-    "net.ipv6.conf.all.accept_redirects = 0"
-    "net.ipv6.conf.default.accept_redirects = 0"
-    "kernel.randomize_va_space = 2"
+    "net.ipv4.ip_forward = 0",
+    "net.ipv4.tcp_syncookies = 1",
+    "net.ipv4.conf.all.accept_redirects = 0",
+    "net.ipv4.conf.default.accept_redirects = 0",
+    "net.ipv6.conf.all.accept_redirects = 0",
+    "net.ipv6.conf.default.accept_redirects = 0",
+    "net.ipv4.conf.all.secure_redirects = 0",
+    "net.ipv4.conf.default.secure_redirects = 0",
+    "net.ipv4.conf.all.send_redirects = 0",
+    "net.ipv4.conf.default.send_redirects = 0",
+    "net.ipv4.conf.all.accept_source_route = 0",
+    "net.ipv4.conf.default.accept_source_route = 0",
+    "net.ipv4.conf.all.rp_filter = 1",
+    "net.ipv4.conf.default.rp_filter = 1",
+    "net.ipv4.conf.all.log_martians = 1",
+    "net.ipv4.conf.default.log_martians = 1",
+    "net.ipv4.icmp_echo_ignore_broadcasts = 1",
+    "net.ipv4.icmp_ignore_bogus_error_responses = 1",
+    "kernel.randomize_va_space = 2",
+    "kernel.yama.ptrace_scope = 1",
+    "kernel.kptr_restrict = 1",
+    "kernel.dmesg_restrict = 1",
+    "fs.suid_dumpable = 0",
+    "fs.protected_hardlinks = 1",
     "fs.protected_symlinks = 1"
-    "fs.protected_hardlinks = 1"
-    "fs.suid_dumpable = 0"
-    "kernel.dmesg_restrict = 1"
 )
 
 echo "[*] Writing $KERNEL_CONF..."
@@ -117,9 +120,7 @@ done
 echo "[*] Current values:"
 grep -E "^(PASS_MAX_DAYS|PASS_MIN_DAYS|PASS_WARN_AGE)" "$PASS_DEFS"
 
-echo "[*] Installing libpam-pwquality (waits up to 2 minutes if Update Manager holds the apt lock)..."
-APT_OPTS=(-y -o DPkg::Lock::Timeout=120)
-sudo apt-get -o DPkg::Lock::Timeout=120 update || echo "[!] apt-get update had errors; check the repositories (checklist section 3)"
+echo "[*] Installing libpam-pwquality"
 if ! sudo apt-get install "${APT_OPTS[@]}" libpam-pwquality; then
     echo "[!] libpam-pwquality did NOT install. Close Update Manager and run: sudo apt install libpam-pwquality"
 fi
@@ -152,7 +153,7 @@ done
 if grep -q pam_pwquality /etc/pam.d/common-password; then
     echo "[*] pam_pwquality is enabled in common-password"
 else
-    echo "[!] pam_pwquality NOT found in common-password"
+    echo "[!] pam_pwquality not found in common-password"
 fi
 
 CP=/etc/pam.d/common-password
