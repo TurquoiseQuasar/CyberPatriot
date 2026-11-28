@@ -7,53 +7,36 @@
 2. Firewall  
    1. Unless otherwise instructed, turn on the ufw firewall  
    2. Open the terminal  
-   3. Run:     sudo ufw default deny incoming
-
-      sudo ufw default allow outgoing
-
-      sudo ufw allow ssh   \# only for services the README requires, e.g. ssh, 80/tcp, 21/tcp
-
-      sudo ufw logging on
-
-      sudo ufw enable
-
-      sudo ufw status verbose
-
-   4. Set the kernel settings:  
-   5. Add the following to /etc/sysctl.d/99-team.conf:
-
-      net.ipv4.tcp\_syncookies \= 1
-
-      net.ipv4.ip\_forward \= 0
-
-      net.ipv4.conf.all.rp\_filter \= 1
-
-      net.ipv4.conf.default.rp\_filter \= 1
-
-      net.ipv4.conf.all.accept\_redirects \= 0
-
-      net.ipv4.conf.all.send\_redirects \= 0
-
-      net.ipv4.conf.all.accept\_source\_route \= 0
-
-      net.ipv4.icmp\_echo\_ignore\_broadcasts \= 1
-
-      net.ipv4.conf.all.log\_martians \= 1
-
-      net.ipv6.conf.all.accept\_redirects \= 0
-
-      kernel.randomize\_va\_space \= 2
-
-      fs.protected\_symlinks \= 1
-
-      fs.protected\_hardlinks \= 1
-
-      fs.suid\_dumpable \= 0
-
-      kernel.dmesg\_restrict \= 1
-
-   6. Apply with sudo sysctl \-p /etc/sysctl.d/99-team.conf  
-   7. Check the following files for values disabling these settings:
+   3. Run:
+```
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow ssh   # only for services the README requires, e.g. ssh, 80/tcp, 21/tcp
+sudo ufw logging on
+sudo ufw enable
+sudo ufw status verbose
+```
+   5. Set the kernel settings:  
+   6. Add the following to `/etc/sysctl.d/99-team.conf`:
+```
+net.ipv4.tcp_syncookies = 1
+net.ipv4.ip_forward = 0
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.conf.default.rp_filter = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.all.accept_source\_route = 0
+net.ipv4.icmp_echo_ignore\_broadcasts = 1
+net.ipv4.conf.all.log_martians = 1
+net.ipv6.conf.all.accept_redirects = 0
+kernel.randomize_va_space = 2
+fs.protected_symlinks = 1
+fs.protected_hardlinks = 1
+fs.suid_dumpable = 0
+kernel.dmesg_restrict = 1
+```
+   7. Apply with sudo sysctl \-p /etc/sysctl.d/99-team.conf  
+   8. Check the following files for values disabling these settings:
 
       	/etc/sysctl.conf
 
