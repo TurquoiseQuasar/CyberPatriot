@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Open a second terminal, run `sudo -i`, and leave it open. Don't close it until the script is done AND `sudo -k; sudo ls` works in a new terminal.
-# Everything shown on screen is logged to ~/hardening-<date>.log (typed passwords are not shown, so they are not logged, so enter them elsewhere).
+# Everything shown on screen is logged to ~/hardening-<date>.log (typed passwords are NOT shown, so thus they are not logged, so enter them elsewhere
+# ACTUALLY REMEMBER TO DO THAT THIS TIME PLS NO MORE BRICKING VMS
 
 if [[ -z "$HARDEN_LOGGED" ]] && command -v script > /dev/null; then
     export HARDEN_LOGGED=1
@@ -19,11 +20,11 @@ backup() {
     fi
 }
 
-echo "Beginning script for initial hardening of the Linux Mint desktop."
+echo "Beginning script for initial hardening of the Linux Mint virtual machine."
 
-ME=${SUDO_USER:-$(whoami)}   # never delete or demote the account running this script
+ME=${SUDO_USER:-$(whoami)}   # do NOT change this user it will break the image
 if [[ "$ME" == "root" ]]; then
-    read -rp "You are running as root. Enter your login to prevent deletion or demotion: " ME
+    read -rp "You are running as root. Enter your login username to prevent deletion or demotion: " ME
 fi
 
 read -rp "Please enter all users, including admins (NO commas, use spaces): " -a users
@@ -38,7 +39,7 @@ if [[ ${#admins[@]} -eq 0 ]]; then
     echo "[!] No admins entered. The admin-group cleanup step will be skipped."
 fi
 if ! in_list "$ME" "${admins[@]}"; then
-    echo "[!] $ME is not in the admin list. Double-check the README (you will be kept in sudo anyway)."
+    echo "[!] $ME is not in the admin list. Double-check the README."
 fi
 confirm "Are these lists correct?" || { echo "Exiting; nothing was changed."; exit 1; }
 
@@ -121,9 +122,7 @@ echo "[*] Current values:"
 grep -E "^(PASS_MAX_DAYS|PASS_MIN_DAYS|PASS_WARN_AGE)" "$PASS_DEFS"
 
 echo "[*] Installing libpam-pwquality"
-if ! sudo apt-get install "${APT_OPTS[@]}" libpam-pwquality; then
-    echo "[!] libpam-pwquality did NOT install. Close Update Manager and run: sudo apt install libpam-pwquality"
-fi
+sudo apt-get install "${APT_OPTS[@]}" libpam-pwquality
 
 for f in /etc/security/pwquality.conf /etc/pam.d/common-password /etc/pam.d/common-auth; do
     backup "$f"
@@ -190,7 +189,7 @@ unset TEMP_PW2
 set_temp_pw() {
     local u=$1
     if printf '%s:%s\n' "$u" "$TEMP_PW" | sudo chpasswd; then
-        sudo chage -d 0 "$u"      # must change password at first login
+        sudo chage -d 0 "$u"      # make it so user must change password at first login
         echo "[+] Temporary password set for $u (must change it at next login)"
         return 0
     fi
@@ -349,3 +348,4 @@ fi
 echo
 echo "Done. Before closing your root terminal, open a NEW terminal and run: sudo -k; sudo ls"
 echo "Original copies of changed files are saved next to them as *.bak"
+echo "Run those commands. They are the only way to be able to fix things if something goes really wrong in this."
