@@ -168,52 +168,6 @@ done
 echo "[*] Locking root password"
 sudo passwd -l root
 
-SSHD=/etc/ssh/sshd_config
-if [[ -f "$SSHD" ]]; then
-    SSH_SETTINGS=(
-        "PermitRootLogin no"
-        "PermitEmptyPasswords no"
-        "X11Forwarding no"
-        "MaxAuthTries 4"
-    )
-    backup "$SSHD"
-
-    shopt -s nullglob
-    files=("$SSHD" /etc/ssh/sshd_config.d/*.conf)
-    shopt -u nullglob
-
-    RUNBAK=$(mktemp -d)
-    for i in "${!files[@]}"; do sudo cp -p "${files[$i]}" "$RUNBAK/$i"; done
-
-    sudo sed -i '/^# BEGIN team hardening/,/^# END team hardening/d' "$SSHD"
-
-    for s in "${SSH_SETTINGS[@]}"; do
-        key=${s%% *}
-        for f in "${files[@]}"; do
-            sudo sed -i -E "s/^[[:space:]]*(${key})([[:space:]])/# disabled by team script: \1\2/I" "$f"
-        done
-    done
-
-    {
-        echo "# BEGIN team hardening"
-        printf '%s\n' "${SSH_SETTINGS[@]}"
-        echo "# END team hardening"
-        sudo cat "$SSHD"
-    } | sudo tee "$SSHD.new" > /dev/null && sudo mv "$SSHD.new" "$SSHD"
-
-    if sudo sshd -t; then
-        sudo systemctl restart ssh 2>/dev/null || sudo systemctl restart sshd
-        echo "[*] SSH restarted. Current:"
-        sudo sshd -T | grep -Ei '^(permitrootlogin|permitemptypasswords|x11forwarding|maxauthtries) '
-    else
-        echo "[!] sshd config test failed. Restoring every SSH config file from before this run"
-        for i in "${!files[@]}"; do sudo cp -p "$RUNBAK/$i" "${files[$i]}"; done
-    fi
-    sudo rm -rf "$RUNBAK"
-else
-    echo "[*] No sshd_config found. Skipping SSH settings"
-fi
-
 echo
 echo "Done. Before closing your root terminal, open a NEW terminal and run: sudo -k; sudo ls"
 echo "Original copies of changed files are saved next to them as *.bak"
