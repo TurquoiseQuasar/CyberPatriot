@@ -117,7 +117,7 @@
       1. Make sure any `autologin-user=` line is removed, and `allow-guest=false`
    2. Then, check `/etc/lightdm/lightdm.conf`
    3. Ensure work is saved, then run `sudo systemctl restart lightdm`
-7. Users and Groups ![Static Badge](https://img.shields.io/badge/Covered_By_Script-green)
+7. Users and Groups ![Static Badge](https://img.shields.io/badge/Not_Covered_By_Script-red)
    1. Identify users and their respective privileges
       Run the following:
       ```
