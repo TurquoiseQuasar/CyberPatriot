@@ -2,7 +2,7 @@
 #
 # Open a second terminal, run `sudo -i`, and leave it open. Don't close it until the script is done AND `sudo -k; sudo ls` works in a new terminal.
 # Everything shown on screen is logged to ~/hardening-<date>.log (typed passwords are NOT shown, so thus they are not logged, so enter them elsewhere
-# ACTUALLY REMEMBER TO DO THAT THIS TIME PLS NO MORE BRICKING VMS
+# ACTUALLY REMEMBER TO DO THAT THIS TIME NO MORE BRICKING VMS
 
 if [[ -z "$HARDEN_LOGGED" ]] && command -v script > /dev/null; then
     export HARDEN_LOGGED=1
@@ -154,21 +154,44 @@ mapfile -t uid0  < <(awk -F: '$3 == 0 && $1 != "root" {print $1}' /etc/passwd)
 mapfile -t nopw  < <(sudo awk -F: '$2 == "" {print $1}' /etc/shadow)
 mapfile -t shells < <(awk -F: '$3 < 1000 && $1 != "root" && $7 !~ /(nologin|false|sync)$/ {print $1" ("$7")"}' /etc/passwd)
 
+echo "[*] Enforcing failed login attempt counter"
+sudo touch /usr/share/pam-configs/faillock
+sudo tee /usr/share/pam-configs/faillock > /dev/null <<'EOF'
+Name: Enforce failed login attempt counter
+Default: no
+Priority: 0
+Auth-Type: Primary
+Auth:
+	[default=die]	pam_faillock.so authfail
+	sufficient	pam_faillock.so authsucc
+EOF
+echo "[*] Notifying on failed login attempts"
+sudo touch /usr/share/pam-configs/faillock_notify
+sudo tee /usr/share/pam-configs/faillock > /dev/null <<'EOF'
+Name: Notify on failed login attempts
+Default: no
+Priority: 1024
+Auth-Type: Primary
+Auth:
+    requisite   pam_faillock.so preauth
+EOF
+
 echo "[*] Human accounts:        ${human[*]:-none}"
 echo "[*] Extra UID 0 accounts:  ${uid0[*]:-none}"
-echo "[*] Accounts with NO pw:   ${nopw[*]:-none}"
+echo "[*] Accounts with NO passwd:   ${nopw[*]:-none}"
 echo "[*] System accounts with a login shell: ${shells[*]:-none}"
 echo "[*] adm group: $(getent group adm | cut -d: -f4)"
-echo "[*] Check sudoers manually. sudo grep -rn -E 'NOPASSWD|!authenticate' /etc/sudoers /etc/sudoers.d/"
-echo "[*] Applying password aging to human accounts"
+echo "[*] Applying password aging to all human accounts"
 for usr in "${human[@]}"; do
     sudo chage -M 90 -m 1 -W 7 "$usr"
     echo "    $usr: $(sudo chage -l "$usr" | grep -i 'last password change')"
 done
+echo "INVALID USERS MIGHT BE INCLUDED IN THAT"
+echo "[ ] Check all users individually to see if they match the readme, using the output lists above."
 echo "[*] Locking root password"
 sudo passwd -l root
 
 echo
-echo "Done. Before closing your root terminal, open a NEW terminal and run: sudo -k; sudo ls"
+echo "Done. Before closing the root terminal, open a NEW terminal and run: sudo -k; sudo ls"
 echo "Original copies of changed files are saved next to them as *.bak"
 echo "Run those commands. They are the only way to be able to fix things if something goes really wrong in this."
