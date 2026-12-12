@@ -175,6 +175,8 @@ Auth-Type: Primary
 Auth:
     requisite   pam_faillock.so preauth
 EOF
+echo "[*] Applying new rules for accounts"
+sudo pam-auth-update
 
 echo "[*] Human accounts:        ${human[*]:-none}"
 echo "[*] Extra UID 0 accounts:  ${uid0[*]:-none}"
