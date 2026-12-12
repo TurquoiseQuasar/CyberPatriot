@@ -149,11 +149,6 @@ grep -vE '^\s*(#|$)' "$PWQ"
 echo "[*] common-password pam_unix line:"
 grep pam_unix "$CP"
 
-mapfile -t human < <(awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd)
-mapfile -t uid0  < <(awk -F: '$3 == 0 && $1 != "root" {print $1}' /etc/passwd)
-mapfile -t nopw  < <(sudo awk -F: '$2 == "" {print $1}' /etc/shadow)
-mapfile -t shells < <(awk -F: '$3 < 1000 && $1 != "root" && $7 !~ /(nologin|false|sync)$/ {print $1" ("$7")"}' /etc/passwd)
-
 echo "[*] Enforcing failed login attempt counter"
 sudo touch /usr/share/pam-configs/faillock
 sudo tee /usr/share/pam-configs/faillock > /dev/null <<'EOF'
@@ -178,6 +173,16 @@ EOF
 echo "[*] Applying new rules for accounts"
 sudo pam-auth-update
 
+echo "[*] Modifying key file permissions"
+sudo chmod 640 /etc/shadow && sudo chown root:shadow /etc/shadow
+sudo chmod 640 /etc/gshadow && sudo chown root:shadow /etc/gshadow
+sudo chmod 644 /etc/passwd && sudo chown root:root /etc/passwd
+sudo chmod 644 /etc/group && sudo chown root:root /etc/group
+sudo chmod 440 /etc/sudoers && sudo chown root:root /etc/sudoers
+for usr in "${human[@]}"; do
+    sudo chmod 750 /home/"$usr" && sudo chown user:user /home/"$usr"
+done
+
 echo "[*] Human accounts:        ${human[*]:-none}"
 echo "[*] Extra UID 0 accounts:  ${uid0[*]:-none}"
 echo "[*] Accounts with NO passwd:   ${nopw[*]:-none}"
@@ -186,7 +191,6 @@ echo "[*] adm group: $(getent group adm | cut -d: -f4)"
 echo "[*] Applying password aging to all human accounts"
 for usr in "${human[@]}"; do
     sudo chage -M 90 -m 1 -W 7 "$usr"
-    echo "    $usr: $(sudo chage -l "$usr" | grep -i 'last password change')"
 done
 echo "INVALID USERS MIGHT BE INCLUDED IN THAT"
 echo "[ ] Check all users individually to see if they match the readme, using the output lists above."
