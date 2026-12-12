@@ -162,7 +162,7 @@ Auth:
 EOF
 echo "[*] Notifying on failed login attempts"
 sudo touch /usr/share/pam-configs/faillock_notify
-sudo tee /usr/share/pam-configs/faillock > /dev/null <<'EOF'
+sudo tee /usr/share/pam-configs/faillock_notify > /dev/null <<'EOF'
 Name: Notify on failed login attempts
 Default: no
 Priority: 1024
@@ -173,6 +173,29 @@ EOF
 echo "[*] Applying new rules for accounts"
 sudo pam-auth-update
 
+human=()
+uid0=()
+nopw=()
+shells=()
+while IFS=: read -r username _ uid gid gecos home shell; do
+    if [[ "$uid" -eq 0 ]]; then
+        uid0+=("$username")
+    fi
+
+    if [[ "$shell" =~ (bash|sh|zsh|fish)$  ]]; then
+        shells+=("$username")
+    fi
+
+    if [[ "$uid" -ge 1000 && "$uid" -lt 60000 ]]; then
+        human+=("$username")
+    fi
+	
+    if [[ "$(sudo passwd -S "$username" | awk '{print $2}')" == "NP" ]]; then
+        nopw+=("$username")
+    fi
+
+done < /etc/passwd
+
 echo "[*] Modifying key file permissions"
 sudo chmod 640 /etc/shadow && sudo chown root:shadow /etc/shadow
 sudo chmod 640 /etc/gshadow && sudo chown root:shadow /etc/gshadow
@@ -180,7 +203,7 @@ sudo chmod 644 /etc/passwd && sudo chown root:root /etc/passwd
 sudo chmod 644 /etc/group && sudo chown root:root /etc/group
 sudo chmod 440 /etc/sudoers && sudo chown root:root /etc/sudoers
 for usr in "${human[@]}"; do
-    sudo chmod 750 /home/"$usr" && sudo chown user:user /home/"$usr"
+    sudo chmod 750 /home/"$usr" && sudo chown "$usr":"$usr" /home/"$usr"
 done
 
 echo "[*] Human accounts:        ${human[*]:-none}"
